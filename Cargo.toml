@@ -1,0 +1,27 @@
+[package]
+name = "diskreclaimer"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.75"
+authors = ["Sudarshan Chaudhari <sunny.sudarshan@gmail.com>"]
+description = "Find regenerable build and dependency folders across your repos and see how much disk they use"
+license = "MIT"
+repository = "https://github.com/SUDARSHANCHAUDHARI/RustDiskReclaimer"
+readme = "README.md"
+keywords = ["disk", "cleanup", "node_modules", "build", "cli"]
+categories = ["command-line-utilities", "filesystem"]
+
+[lib]
+name = "diskreclaimer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "diskreclaimer"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+rayon = "1"
+
+[dev-dependencies]
+tempfile = "3"
