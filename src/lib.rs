@@ -156,10 +156,8 @@ pub fn scan_and_report(root: &Path, top: usize) -> Vec<(PathBuf, u64)> {
         println!("    {name:<14} {cnt:>4} dirs   {:>10}", human(kb));
     }
     println!("\n  {B}Largest{W}");
-    let prefix = format!("{}/", root.display());
     for (p, kb) in sized.iter().take(top) {
-        let full = p.display().to_string();
-        let rel = full.replace(&prefix, "");
+        let rel = p.strip_prefix(root).unwrap_or(p).display();
         println!("    {:>10}  {DIM}{rel}{W}", human(*kb));
     }
     sized

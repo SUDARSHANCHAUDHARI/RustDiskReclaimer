@@ -32,10 +32,19 @@ fn default_root() -> PathBuf {
 }
 
 fn main() {
+    // Restore the default SIGPIPE action so `diskreclaimer | head` exits quietly
+    // instead of panicking on a closed stdout.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
     let a = Args::parse();
     if a.about {
         println!("{ABOUT}");
         return;
+    }
+    if !a.root.is_dir() {
+        eprintln!("error: --root {} is not a readable directory", a.root.display());
+        std::process::exit(2);
     }
     let sized = scan_and_report(&a.root, a.top);
     if !a.purge {
