@@ -94,10 +94,25 @@ fn size_bytes(path: &Path, seen: &Mutex<HashSet<(u64, u64)>>) -> u64 {
 }
 
 /// True if git tracks any file under `path` (a committed build/ or dist/ is not
-/// regenerable). If git cannot be run, answer true so nothing is deleted.
+/// regenerable). Fails closed: if git cannot run or exits non-zero, answer true so
+/// nothing is deleted. Only a clear "not a git repository" counts as untracked.
+/// Git runs hardened so a hostile `.git/config` in a scanned folder cannot run commands.
 pub fn is_tracked(path: &Path) -> bool {
-    match Command::new("git").arg("-C").arg(path).arg("ls-files").output() {
-        Ok(out) => !String::from_utf8_lossy(&out.stdout).trim().is_empty(),
+    let result = Command::new("git")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"])
+        .arg("-C")
+        .arg(path)
+        .args(["ls-files", "--", "."])
+        .output();
+    tracked_from(result)
+}
+
+/// Decide "tracked" from the result of `git ls-files`. Anything unexpected is tracked.
+pub fn tracked_from(result: std::io::Result<std::process::Output>) -> bool {
+    match result {
+        Ok(out) if out.status.success() => !String::from_utf8_lossy(&out.stdout).trim().is_empty(),
+        Ok(out) => !String::from_utf8_lossy(&out.stderr).contains("not a git repository"),
         Err(_) => true,
     }
 }
@@ -307,6 +322,36 @@ mod tests {
         assert!(is_tracked(&d.path().join("dist")));
         purge(&sized, true, &mut Cursor::new(""));
         assert!(d.path().join("dist/a.js").exists());
+    }
+
+    fn output(code: i32, stdout: &str, stderr: &str) -> std::io::Result<std::process::Output> {
+        use std::os::unix::process::ExitStatusExt;
+        Ok(std::process::Output {
+            status: std::process::ExitStatus::from_raw(code << 8),
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        })
+    }
+
+    #[test]
+    fn git_check_fails_closed() {
+        // spawn error
+        assert!(tracked_from(Err(std::io::Error::from(std::io::ErrorKind::NotFound))));
+        // non-zero exit with empty stdout (e.g. broken repo) must count as tracked
+        assert!(tracked_from(output(128, "", "fatal: bad object HEAD")));
+        // clean success with no files is untracked; with files is tracked
+        assert!(!tracked_from(output(0, "", "")));
+        assert!(tracked_from(output(0, "dist/a.js\n", "")));
+        // only a clear "not a git repository" is untracked
+        assert!(!tracked_from(output(128, "", "fatal: not a git repository (or any parent)")));
+    }
+
+    #[test]
+    fn plain_folder_outside_git_is_untracked() {
+        let d = tempdir().unwrap();
+        make(d.path(), "dist/a.js", 10);
+        // tempdirs live under no repository, so this exercises the real git call
+        assert!(!is_tracked(&d.path().join("dist")));
     }
 
     #[test]
