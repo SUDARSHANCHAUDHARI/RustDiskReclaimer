@@ -9,7 +9,10 @@ fn bin() -> Command {
 
 #[test]
 fn missing_root_is_an_error() {
-    let out = bin().args(["--root", "/definitely/not/here"]).output().unwrap();
+    let out = bin()
+        .args(["--root", "/definitely/not/here"])
+        .output()
+        .unwrap();
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("not a readable directory"));
 }
@@ -56,7 +59,12 @@ fn purge_never_touches_symlink_targets() {
     fs::create_dir_all(d.path().join("app/dist")).unwrap();
     fs::write(d.path().join("app/dist/o.js"), "o").unwrap();
     std::os::unix::fs::symlink(d.path().join("keep"), d.path().join("app/node_modules")).unwrap();
-    let out = bin().arg("--root").arg(d.path()).args(["--purge", "--yes"]).output().unwrap();
+    let out = bin()
+        .arg("--root")
+        .arg(d.path())
+        .args(["--purge", "--yes"])
+        .output()
+        .unwrap();
     assert!(out.status.success());
     assert!(!d.path().join("app/dist").exists());
     assert!(d.path().join("keep/precious.txt").exists());
