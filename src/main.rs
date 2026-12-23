@@ -7,7 +7,11 @@ use diskreclaimer::{purge, scan_and_report, ABOUT, DIM, W};
 
 /// DiskReclaimer: find (and optionally purge) regenerable build dirs.
 #[derive(Parser)]
-#[command(name = "diskreclaimer", version, about = "DiskReclaimer \u{2014} purge regenerable build dirs")]
+#[command(
+    name = "diskreclaimer",
+    version,
+    about = "DiskReclaimer \u{2014} purge regenerable build dirs"
+)]
 struct Args {
     /// Folder to scan
     #[arg(long, default_value_os_t = default_root())]
@@ -27,7 +31,9 @@ struct Args {
 }
 
 fn default_root() -> PathBuf {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
     home.join("SUDARSHAN_CODE").join("sudarshan_repos")
 }
 
@@ -43,7 +49,10 @@ fn main() {
         return;
     }
     if !a.root.is_dir() {
-        eprintln!("error: --root {} is not a readable directory", a.root.display());
+        eprintln!(
+            "error: --root {} is not a readable directory",
+            a.root.display()
+        );
         std::process::exit(2);
     }
     let sized = scan_and_report(&a.root, a.top);

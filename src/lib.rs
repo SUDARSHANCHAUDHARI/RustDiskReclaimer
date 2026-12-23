@@ -83,9 +83,15 @@ fn size_bytes(path: &Path, seen: &Mutex<HashSet<(u64, u64)>>) -> u64 {
             return total;
         };
         let children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
-        total += children.par_iter().map(|c| size_bytes(c, seen)).sum::<u64>();
+        total += children
+            .par_iter()
+            .map(|c| size_bytes(c, seen))
+            .sum::<u64>();
     } else if meta.nlink() > 1 {
-        let first = seen.lock().map(|mut s| s.insert((meta.dev(), meta.ino()))).unwrap_or(true);
+        let first = seen
+            .lock()
+            .map(|mut s| s.insert((meta.dev(), meta.ino())))
+            .unwrap_or(true);
         if !first {
             return 0;
         }
@@ -100,7 +106,12 @@ fn size_bytes(path: &Path, seen: &Mutex<HashSet<(u64, u64)>>) -> u64 {
 pub fn is_tracked(path: &Path) -> bool {
     let result = Command::new("git")
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"])
+        .args([
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+        ])
         .arg("-C")
         .arg(path)
         .args(["ls-files", "--", "."])
@@ -131,7 +142,10 @@ pub fn human(kb: u64) -> String {
 pub fn by_type(sized: &[(PathBuf, u64)]) -> BTreeMap<String, (u64, u64)> {
     let mut map: BTreeMap<String, (u64, u64)> = BTreeMap::new();
     for (p, kb) in sized {
-        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = p
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let e = map.entry(name).or_insert((0, 0));
         e.0 += 1;
         e.1 += kb;
@@ -141,14 +155,24 @@ pub fn by_type(sized: &[(PathBuf, u64)]) -> BTreeMap<String, (u64, u64)> {
 
 /// Scan `root`, print the report, and return the sized folders (largest first).
 pub fn scan_and_report(root: &Path, top: usize) -> Vec<(PathBuf, u64)> {
-    let root_name = root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let root_name = root
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     println!("\n{B}  DiskReclaimer \u{2014} scanning {root_name}\u{2026}{W}");
     let hits = find_targets(root);
-    let mut sized: Vec<(PathBuf, u64)> = hits.par_iter().map(|p| (p.clone(), dir_size_kb(p))).collect();
+    let mut sized: Vec<(PathBuf, u64)> = hits
+        .par_iter()
+        .map(|p| (p.clone(), dir_size_kb(p)))
+        .collect();
     sized.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     let total: u64 = sized.iter().map(|x| x.1).sum();
 
-    println!("  {B}{} dirs \u{b7} {} reclaimable{W}\n", hits.len(), human(total));
+    println!(
+        "  {B}{} dirs \u{b7} {} reclaimable{W}\n",
+        hits.len(),
+        human(total)
+    );
     println!("  {B}By type{W}");
     let mut types: Vec<(String, (u64, u64))> = by_type(&sized).into_iter().collect();
     types.sort_by(|a, b| (b.1).1.cmp(&(a.1).1).then_with(|| a.0.cmp(&b.0)));
@@ -211,7 +235,11 @@ pub fn purge(sized: &[(PathBuf, u64)], assume_yes: bool, input: &mut impl BufRea
     let doomed = select_deletable(sized);
     if !assume_yes {
         let total: u64 = doomed.iter().map(|x| x.1).sum();
-        let prompt = format!("\n  Delete {} dirs ({})? Type 'yes': ", doomed.len(), human(total));
+        let prompt = format!(
+            "\n  Delete {} dirs ({})? Type 'yes': ",
+            doomed.len(),
+            human(total)
+        );
         if !confirm(&prompt, input) {
             println!("  Aborted \u{2014} nothing deleted.\n");
             return;
@@ -251,7 +279,13 @@ mod tests {
         make(d.path(), "app/src/main.rs", 10);
         make(d.path(), "other/dist/a.js", 10);
         let hits = find_targets(d.path());
-        assert_eq!(hits, vec![d.path().join("app/node_modules"), d.path().join("other/dist")]);
+        assert_eq!(
+            hits,
+            vec![
+                d.path().join("app/node_modules"),
+                d.path().join("other/dist")
+            ]
+        );
     }
 
     #[test]
@@ -311,8 +345,17 @@ mod tests {
         let d = tempdir().unwrap();
         make(d.path(), "dist/a.js", 10);
         let git = |args: &[&str]| {
-            let o = Command::new("git").arg("-C").arg(d.path()).args(args).output().unwrap();
-            assert!(o.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+            let o = Command::new("git")
+                .arg("-C")
+                .arg(d.path())
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                o.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&o.stderr)
+            );
         };
         git(&["init", "-q"]);
         git(&["add", "-f", "dist/a.js"]);
@@ -334,14 +377,20 @@ mod tests {
     #[test]
     fn git_check_fails_closed() {
         // spawn error
-        assert!(tracked_from(Err(std::io::Error::from(std::io::ErrorKind::NotFound))));
+        assert!(tracked_from(Err(std::io::Error::from(
+            std::io::ErrorKind::NotFound
+        ))));
         // non-zero exit with empty stdout (e.g. broken repo) must count as tracked
         assert!(tracked_from(output(128, "", "fatal: bad object HEAD")));
         // clean success with no files is untracked; with files is tracked
         assert!(!tracked_from(output(0, "", "")));
         assert!(tracked_from(output(0, "dist/a.js\n", "")));
         // only a clear "not a git repository" is untracked
-        assert!(!tracked_from(output(128, "", "fatal: not a git repository (or any parent)")));
+        assert!(!tracked_from(output(
+            128,
+            "",
+            "fatal: not a git repository (or any parent)"
+        )));
     }
 
     #[test]
