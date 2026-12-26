@@ -23,7 +23,7 @@ pub const TARGETS: [&str; 8] = [
     ".dart_tool",
 ];
 
-pub const ABOUT: &str = "\n  DiskReclaimer v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n  \u{a9} 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n";
+pub const ABOUT: &str = "\n  DiskReclaimer v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n  \u{a9} 2026 SudarshanTechLabs. MIT License.\n  sunny.sudarshan@gmail.com\n";
 
 pub const W: &str = "\x1b[0m";
 pub const B: &str = "\x1b[1m";
