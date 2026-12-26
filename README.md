@@ -6,7 +6,7 @@
 
 > Find regenerable build and dependency folders across your repos and see how much disk they use.
 
-**RustDiskReclaimer** is a Rust port of my Python tool [DiskReclaimer](https://github.com/SUDARSHANCHAUDHARI/DiskReclaimer). It has the same flags and the same output. It walks the folder tree and measures sizes on all CPU cores, so big repo collections scan much faster.
+**RustDiskReclaimer** finds folders that can be rebuilt, such as `node_modules` and `build`, and shows how much space they use. It walks the folder tree and measures sizes on all CPU cores, so big repo collections scan much faster.
 
 ## Overview
 
@@ -28,7 +28,7 @@ Old projects leave `node_modules`, `build`, `Pods` and friends behind, and they 
 ```bash
 cargo build --release
 
-./target/release/diskreclaimer                    # scan and report (dry run), default root
+./target/release/diskreclaimer                    # scan and report (dry run)
 ./target/release/diskreclaimer --root PATH        # scan another folder
 ./target/release/diskreclaimer --top 10           # show the 10 largest folders
 ./target/release/diskreclaimer --purge            # delete after showing the list and typing yes
@@ -36,7 +36,7 @@ cargo build --release
 ./target/release/diskreclaimer --about
 ```
 
-The default root is `~/SUDARSHAN_CODE/sudarshan_repos`, the same as the Python tool.
+The default root is the current folder.
 
 ## Requirements
 
