@@ -31,10 +31,7 @@ struct Args {
 }
 
 fn default_root() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    home.join("SUDARSHAN_CODE").join("sudarshan_repos")
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
 fn main() {

@@ -70,3 +70,13 @@ fn purge_never_touches_symlink_targets() {
     assert!(d.path().join("keep/precious.txt").exists());
     assert!(d.path().join("app/node_modules").symlink_metadata().is_ok());
 }
+
+#[test]
+fn default_root_is_the_current_folder() {
+    let d = tempdir().unwrap();
+    fs::create_dir_all(d.path().join("app/node_modules")).unwrap();
+    let out = bin().current_dir(d.path()).output().unwrap();
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("app/node_modules"));
+    assert!(d.path().join("app/node_modules").exists());
+}
